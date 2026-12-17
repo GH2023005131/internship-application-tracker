@@ -8,7 +8,9 @@ const generateToken = (id) =>
 
 // POST /api/auth/register
 const register = async (req, res, next) => {
-  const { name, email, password } = req.body;
+  const name = req.body.name?.trim();
+  const email = req.body.email?.trim().toLowerCase();
+  const { password } = req.body;
 
   if (!name || !email || !password) {
     const err = new Error('Name, email, and password are required');
@@ -31,7 +33,8 @@ const register = async (req, res, next) => {
 
 // POST /api/auth/login
 const login = async (req, res, next) => {
-  const { email, password } = req.body;
+  const email = req.body.email?.trim().toLowerCase();
+  const { password } = req.body;
 
   if (!email || !password) {
     const err = new Error('Email and password are required');

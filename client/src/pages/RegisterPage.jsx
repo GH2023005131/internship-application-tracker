@@ -8,7 +8,7 @@ function RegisterPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,6 +20,8 @@ function RegisterPage() {
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Enter a valid email';
     if (!form.password) e.password = 'Password is required';
     else if (form.password.length < 6) e.password = 'Password must be at least 6 characters';
+    if (!form.confirmPassword) e.confirmPassword = 'Please confirm your password';
+    else if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match';
     return e;
   };
 
@@ -92,6 +94,19 @@ function RegisterPage() {
               autoComplete="new-password"
             />
             {errors.password && <span className={styles.error}>{errors.password}</span>}
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="confirmPassword">Confirm Password</label>
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              value={form.confirmPassword}
+              onChange={handleChange}
+              autoComplete="new-password"
+            />
+            {errors.confirmPassword && <span className={styles.error}>{errors.confirmPassword}</span>}
           </div>
 
           <button type="submit" className={styles.btn} disabled={loading}>

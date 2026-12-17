@@ -1,6 +1,9 @@
 // Load .env before any test module runs
 require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
 
+// Mark environment as test so rate limiters and other guards can skip
+process.env.NODE_ENV = 'test';
+
 const { MONGODB_URI, TEST_MONGODB_URI } = process.env;
 
 if (!TEST_MONGODB_URI) {
