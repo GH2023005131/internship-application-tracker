@@ -1,0 +1,45 @@
+.card {
+  display: block;
+  background: #fff;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  color: inherit;
+}
+
+.card:hover {
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  border-color: #c7d2fe;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.company {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 0.15rem;
+}
+
+.role {
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+.location {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+}
+
+.deadline {
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin-top: 0.6rem;
+}

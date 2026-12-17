@@ -1,0 +1,30 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 1rem;
+  border-radius: 10px;
+  min-width: 110px;
+  gap: 0.3rem;
+}
+
+.count {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.gray   { background: #f3f4f6; color: #374151; }
+.blue   { background: #dbeafe; color: #1d4ed8; }
+.purple { background: #ede9fe; color: #6d28d9; }
+.orange { background: #ffedd5; color: #c2410c; }
+.green  { background: #dcfce7; color: #15803d; }
+.red    { background: #fee2e2; color: #b91c1c; }
