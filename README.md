@@ -19,7 +19,7 @@ A full-stack web application that helps students track every internship they app
 | Layer | Technology |
 |-------|-----------|
 | Frontend | React 18, Vite, React Router v6, Axios, CSS Modules |
-| Backend | Node.js, Express 4, express-async-errors |
+| Backend | Node.js, Express 4, asyncHandler middleware |
 | Database | MongoDB Atlas, Mongoose 9 |
 | Auth | JSON Web Tokens (jsonwebtoken), bcryptjs |
 | Tests | Jest 29, Supertest 7 |
@@ -135,7 +135,17 @@ Jest runs both suites (`auth.test.js` and `application.test.js`) in band. Each s
 
 ## Screenshots
 
-> _To be added after the UI is complete._
+**Dashboard** — status overview, upcoming deadlines, and overdue items
+
+![Dashboard]("C:\Users\akshi\OneDrive\Pictures\Screenshots\Screenshot 2026-12-17 231044.png")
+
+**Applications list** — search bar, status filter chips, sort control
+
+![Applications list]("C:\Users\akshi\OneDrive\Pictures\Screenshots\Screenshot 2026-12-17 231109.png")
+
+**New application form** — inline create form with all fields
+
+![New application form]("C:\Users\akshi\OneDrive\Pictures\Screenshots\Screenshot 2026-12-17 231148.png")
 
 ---
 
