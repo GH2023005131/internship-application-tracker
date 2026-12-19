@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Navbar from '../components/Navbar';
 import ApplicationCard from '../components/ApplicationCard';
 import ApplicationForm from '../components/ApplicationForm';
+import ApplicationFilters from '../components/ApplicationFilters';
 import { getApplications, createApplication } from '../services/applicationService';
 import styles from './ApplicationsPage.module.css';
 
@@ -106,44 +107,18 @@ function ApplicationsPage() {
           </div>
         )}
 
-        {/* Controls */}
-        <div className={styles.controlsWrapper}>
-          <div className={styles.searchRow}>
-            <input
-              className={styles.searchInput}
-              placeholder="Search by company or role…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <button className={styles.searchBtn} onClick={handleSearch}>Search</button>
-            <select
-              className={styles.sortSelect}
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
-              <option value="">Sort: Default</option>
-              <option value="deadline_asc">Deadline ↑</option>
-              <option value="deadline_desc">Deadline ↓</option>
-            </select>
-            {hasActiveFilters && (
-              <button className={styles.clearBtn} onClick={handleClearFilters}>✕ Clear</button>
-            )}
-          </div>
-
-          <div className={styles.filterRow}>
-            <span className={styles.filterLabel}>Filter:</span>
-            {STATUS_OPTIONS.map((s) => (
-              <button
-                key={s}
-                className={`${styles.filterChip} ${statusFilter.includes(s) ? styles.activeChip : ''}`}
-                onClick={() => toggleStatus(s)}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ApplicationFilters
+          search={search}
+          onSearchChange={setSearch}
+          onSearch={handleSearch}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          statusFilter={statusFilter}
+          onStatusToggle={toggleStatus}
+          statusOptions={STATUS_OPTIONS}
+          hasActiveFilters={Boolean(hasActiveFilters)}
+          onClear={handleClearFilters}
+        />
 
         {/* States */}
         {loading && <p className={styles.state}>Loading applications…</p>}

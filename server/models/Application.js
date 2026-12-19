@@ -2,6 +2,16 @@ const mongoose = require('mongoose');
 
 const STATUS_VALUES = ['Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected'];
 
+const isHttpUrl = (value) => {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const statusHistorySchema = new mongoose.Schema(
   {
     status: {
@@ -28,21 +38,29 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Company is required'],
       trim: true,
+      maxlength: [120, 'Company must be 120 characters or fewer'],
     },
     role: {
       type: String,
       required: [true, 'Role is required'],
       trim: true,
+      maxlength: [120, 'Role must be 120 characters or fewer'],
     },
     jobLink: {
       type: String,
       trim: true,
       default: '',
+      maxlength: [2048, 'Job link must be 2048 characters or fewer'],
+      validate: {
+        validator: isHttpUrl,
+        message: 'Job link must be a valid HTTP or HTTPS URL',
+      },
     },
     location: {
       type: String,
       trim: true,
       default: '',
+      maxlength: [120, 'Location must be 120 characters or fewer'],
     },
     appliedDate: {
       type: Date,
@@ -64,6 +82,7 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+      maxlength: [5000, 'Notes must be 5000 characters or fewer'],
     },
     statusHistory: [statusHistorySchema],
   },

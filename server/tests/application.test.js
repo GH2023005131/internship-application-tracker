@@ -55,11 +55,41 @@ describe('POST /api/applications', () => {
     expect(res.body.data.statusHistory[0].status).toBe('Applied');
   });
 
+  it('ignores user and statusHistory supplied in the request body', async () => {
+    const forgedUserId = new mongoose.Types.ObjectId().toString();
+    const res = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        ...sampleApp,
+        user: forgedUserId,
+        statusHistory: [{ status: 'Offer', changedAt: '2025-01-01T00:00:00.000Z' }],
+      });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.user).not.toBe(forgedUserId);
+    expect(res.body.data.statusHistory).toHaveLength(1);
+    expect(res.body.data.statusHistory[0].status).toBe(sampleApp.status);
+  });
+
   it('returns 400 when required fields are missing', async () => {
     const res = await request(app)
       .post('/api/applications')
       .set('Authorization', `Bearer ${tokenA}`)
       .send({ role: 'Engineer' });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it.each([
+    ['invalid date', { appliedDate: 'not-a-date' }],
+    ['overlong notes', { notes: 'x'.repeat(5001) }],
+    ['non-HTTP job link', { jobLink: 'javascript:alert(1)' }],
+  ])('rejects %s', async (_label, invalidFields) => {
+    const res = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ ...sampleApp, ...invalidFields });
+
     expect(res.statusCode).toBe(400);
   });
 });
@@ -228,6 +258,26 @@ describe('PUT /api/applications/:id', () => {
     expect(res.body.data.statusHistory[1].status).toBe('Interview');
   });
 
+  it('ignores user and statusHistory supplied in the update body', async () => {
+    const create = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send(sampleApp);
+    const forgedUserId = new mongoose.Types.ObjectId().toString();
+
+    const res = await request(app)
+      .put(`/api/applications/${create.body.data._id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        user: forgedUserId,
+        statusHistory: [{ status: 'Offer', changedAt: '2025-01-01T00:00:00.000Z' }],
+      });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.user).toBe(create.body.data.user);
+    expect(res.body.data.statusHistory).toEqual(create.body.data.statusHistory);
+  });
+
   it('returns 403 when another user tries to update', async () => {
     const create = await request(app)
       .post('/api/applications')
@@ -241,6 +291,24 @@ describe('PUT /api/applications/:id', () => {
       .send({ status: 'Offer' });
 
     expect(res.statusCode).toBe(403);
+  });
+
+  it.each([
+    ['invalid date', { deadline: 'not-a-date' }],
+    ['overlong notes', { notes: 'x'.repeat(5001) }],
+    ['non-HTTP job link', { jobLink: 'javascript:alert(1)' }],
+  ])('rejects %s during update', async (_label, invalidFields) => {
+    const create = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send(sampleApp);
+
+    const res = await request(app)
+      .put(`/api/applications/${create.body.data._id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send(invalidFields);
+
+    expect(res.statusCode).toBe(400);
   });
 });
 
