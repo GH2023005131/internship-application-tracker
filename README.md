@@ -123,7 +123,7 @@ Jest runs both suites (`auth.test.js` and `application.test.js`) in band. Each s
 
 ```
 Test Suites: 2 passed, 2 total
-Tests:       38 passed, 38 total
+Tests:       55 passed, 55 total
 ```
 
 ---
@@ -164,4 +164,43 @@ Tests:       38 passed, 38 total
 
 ## AI Development Experience
 
-Kiro was used for spec-driven development and most of the scaffolding. The security checklist and related fixes were worked through in Kiro. The request-body tests, server validation changes, and application-filter extraction in this session were completed with GitHub Copilot, not Code0. The Frigga CodeZero extension has now been installed, but these changes were not created in a CodeZero chat; no Code0 task attribution or screenshots are claimed for them. The frontend does not yet have automated tests.
+The initial spec, folder scaffolding, and most of the backend and frontend implementation were done in **Kiro IDE**. **Code0** (the Frigga VS Code extension) was used in a separate session after the initial build, running three planned tasks on the existing codebase. Each task is documented below with what Code0 proposed, what I verified independently, and the actual outcome.
+
+---
+
+### Task 1 — Strengthening ownership and status history tests (Code0)
+
+**What Code0 did:**
+Code0 reviewed the existing POST and PUT application tests and identified that the forgery tests only checked the HTTP response — they did not query the database to confirm the persisted document still had the correct owner and unmodified status history. Code0 proposed strengthening both tests: the POST test now fetches the saved document and asserts `doc.user` equals User A's ID and `doc.statusHistory` contains only the one legitimate initial entry. The PUT test sends a body with forged `user` and `statusHistory` fields alongside a valid status change, then asserts the persisted document retained User A as owner and history shows only Applied → Interview.
+
+**What I independently verified:**
+Read both updated tests before accepting them. Confirmed the POST forgery test actually performs a `findById` on the saved document, not just reading the response body. Confirmed the PUT test performs a real status change alongside the forged fields so the test covers the legitimate path at the same time as the attack path.
+
+**Outcome:**
+`server/tests/application.test.js` updated. Test suite passed with 25 tests (commit `afe8dad`).
+
+---
+
+### Task 2 — Server-side date validation and field boundary checks (Code0)
+
+**What Code0 did:**
+Code0 audited `server/models/Application.js` and `server/controllers/applicationController.js` and identified three gaps: no rejection of impossible calendar dates like February 30 (Mongoose would silently cast these), no boundary tests for the existing `maxlength` limits on `company`, `role`, and `jobLink`, and no test confirming that non-HTTP/HTTPS job links are rejected. Code0 added a `validateApplicationDates` function to the controller that checks both `appliedDate` and `deadline` before Mongoose casting, including a leap-year-aware day-in-month check. It also added boundary tests covering exact-limit and just-over-limit values for each text field and confirmed the HTTP/HTTPS validator on `jobLink`.
+
+**What I independently verified:**
+Reviewed the date validation logic — specifically the leap year calculation (`year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)`) and the `daysInMonth` array — before accepting it. Confirmed the validator is called on both `createApplication` and `updateApplication`. Confirmed the existing model-level `maxlength` values and URL validator were left unchanged.
+
+**Outcome:**
+`server/controllers/applicationController.js` and `server/tests/application.test.js` updated. Impossible dates like `2025-02-30` now return 400. Test suite passed with 42 tests (commit `70252db`).
+
+---
+
+### Task 3 — Verifying the extracted filter component and fixing search clear (Code0)
+
+**What Code0 did:**
+Code0 reviewed `client/src/components/ApplicationFilters.jsx` and `client/src/pages/ApplicationsPage.jsx`. It confirmed the filter controls were already correctly extracted into a reusable controlled component with all state and handlers passed as props. It identified one behaviour gap: clearing the search input (when no status filter or sort was active) updated the input field but did not trigger a re-fetch, so the list stayed filtered until another action fired. Code0 added two lines to `ApplicationsPage.jsx` to re-fetch when the search is cleared in that case.
+
+**What I independently verified:**
+Reviewed the two-line fix and confirmed it only fires when `search` is empty and no other filters are active — it does not change the existing explicit-search-on-Enter or automatic-refetch-on-status-change behaviour. Ran the client production build to confirm no compilation errors.
+
+**Outcome:**
+`client/src/pages/ApplicationsPage.jsx` updated. Clearing a search-only filter now immediately refreshes the full list. Client production build passed (120 modules transformed, commit `f2da6d4`). Full server test suite passed with 55 tests.
