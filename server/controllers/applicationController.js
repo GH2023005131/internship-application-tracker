@@ -9,9 +9,37 @@ const assertOwner = (application, userId) => {
   }
 };
 
+const validateApplicationDates = (body) => {
+  ['appliedDate', 'deadline'].forEach((field) => {
+    const value = body[field];
+    if (value == null || value === '') return;
+
+    const date = new Date(value);
+    const datePrefix = typeof value === 'string'
+      ? /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(value)
+      : null;
+    const isImpossibleDate = datePrefix && (() => {
+      const year = Number(datePrefix[1]);
+      const month = Number(datePrefix[2]);
+      const day = Number(datePrefix[3]);
+      const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+      const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return month < 1 || month > 12 || day < 1 || day > (daysInMonth[month - 1] || 0);
+    })();
+
+    if (Number.isNaN(date.getTime()) || isImpossibleDate) {
+      const err = new Error(`${field} must be a valid date`);
+      err.statusCode = 400;
+      throw err;
+    }
+  });
+};
+
 // POST /api/applications
 const createApplication = async (req, res) => {
   const { company, role, jobLink, location, appliedDate, deadline, status, notes } = req.body;
+
+  validateApplicationDates(req.body);
 
   const application = await Application.create({
     user: req.user._id,
@@ -141,6 +169,7 @@ const updateApplication = async (req, res) => {
   }
 
   assertOwner(application, req.user._id);
+  validateApplicationDates(req.body);
 
   const fields = ['company', 'role', 'jobLink', 'location', 'appliedDate', 'deadline', 'status', 'notes'];
   fields.forEach((f) => {
