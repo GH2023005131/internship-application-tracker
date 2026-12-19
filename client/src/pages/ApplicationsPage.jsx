@@ -70,9 +70,11 @@ function ApplicationsPage() {
   };
 
   const handleClearFilters = () => {
+    const otherFiltersWillRefresh = statusFilter.length > 0 || Boolean(sortBy);
     setSearch('');
     setStatusFilter([]);
     setSortBy('');
+    if (!otherFiltersWillRefresh) fetchApplications({});
   };
 
   const hasActiveFilters = search || statusFilter.length > 0 || sortBy;
