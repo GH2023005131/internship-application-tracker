@@ -57,6 +57,7 @@ describe('POST /api/applications', () => {
 
   it('ignores user and statusHistory supplied in the request body', async () => {
     const forgedUserId = new mongoose.Types.ObjectId().toString();
+    const owner = await User.findOne({ email: userA.email });
     const res = await request(app)
       .post('/api/applications')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -67,9 +68,14 @@ describe('POST /api/applications', () => {
       });
 
     expect(res.statusCode).toBe(201);
+    expect(res.body.data.user).toBe(owner._id.toString());
     expect(res.body.data.user).not.toBe(forgedUserId);
     expect(res.body.data.statusHistory).toHaveLength(1);
     expect(res.body.data.statusHistory[0].status).toBe(sampleApp.status);
+
+    const persisted = await Application.findById(res.body.data._id);
+    expect(persisted.user.toString()).toBe(owner._id.toString());
+    expect(persisted.statusHistory.map(({ status }) => status)).toEqual([sampleApp.status]);
   });
 
   it('returns 400 when required fields are missing', async () => {
@@ -264,6 +270,7 @@ describe('PUT /api/applications/:id', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .send(sampleApp);
     const forgedUserId = new mongoose.Types.ObjectId().toString();
+    const owner = await User.findOne({ email: userA.email });
 
     const res = await request(app)
       .put(`/api/applications/${create.body.data._id}`)
@@ -271,11 +278,23 @@ describe('PUT /api/applications/:id', () => {
       .send({
         user: forgedUserId,
         statusHistory: [{ status: 'Offer', changedAt: '2025-01-01T00:00:00.000Z' }],
+        status: 'Interview',
       });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.data.user).toBe(create.body.data.user);
-    expect(res.body.data.statusHistory).toEqual(create.body.data.statusHistory);
+    expect(res.body.data.user).toBe(owner._id.toString());
+    expect(res.body.data.user).not.toBe(forgedUserId);
+    expect(res.body.data.statusHistory.map(({ status }) => status)).toEqual([
+      sampleApp.status,
+      'Interview',
+    ]);
+
+    const persisted = await Application.findById(create.body.data._id);
+    expect(persisted.user.toString()).toBe(owner._id.toString());
+    expect(persisted.statusHistory.map(({ status }) => status)).toEqual([
+      sampleApp.status,
+      'Interview',
+    ]);
   });
 
   it('returns 403 when another user tries to update', async () => {
