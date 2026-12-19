@@ -17,6 +17,8 @@ const sampleApp = {
   location: 'Remote',
 };
 
+const maxLengthJobLink = `https://x.co/${'a'.repeat(2048 - 'https://x.co/'.length)}`;
+
 beforeAll(async () => {
   await mongoose.disconnect();
   await mongoose.connect(process.env.TEST_MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
@@ -57,6 +59,7 @@ describe('POST /api/applications', () => {
 
   it('ignores user and statusHistory supplied in the request body', async () => {
     const forgedUserId = new mongoose.Types.ObjectId().toString();
+    const owner = await User.findOne({ email: userA.email });
     const res = await request(app)
       .post('/api/applications')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -67,9 +70,14 @@ describe('POST /api/applications', () => {
       });
 
     expect(res.statusCode).toBe(201);
+    expect(res.body.data.user).toBe(owner._id.toString());
     expect(res.body.data.user).not.toBe(forgedUserId);
     expect(res.body.data.statusHistory).toHaveLength(1);
     expect(res.body.data.statusHistory[0].status).toBe(sampleApp.status);
+
+    const persisted = await Application.findById(res.body.data._id);
+    expect(persisted.user.toString()).toBe(owner._id.toString());
+    expect(persisted.statusHistory.map(({ status }) => status)).toEqual([sampleApp.status]);
   });
 
   it('returns 400 when required fields are missing', async () => {
@@ -81,10 +89,56 @@ describe('POST /api/applications', () => {
   });
 
   it.each([
-    ['invalid date', { appliedDate: 'not-a-date' }],
-    ['overlong notes', { notes: 'x'.repeat(5001) }],
+    ['malformed applied date', { appliedDate: 'not-a-date' }],
+    ['impossible applied date', { appliedDate: '2025-02-30' }],
+    ['malformed deadline', { deadline: 'not-a-date' }],
+    ['impossible deadline', { deadline: '2025-02-30' }],
     ['non-HTTP job link', { jobLink: 'javascript:alert(1)' }],
   ])('rejects %s', async (_label, invalidFields) => {
+    const res = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ ...sampleApp, ...invalidFields });
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('accepts text fields at their maximum lengths and HTTP or HTTPS links', async () => {
+    const res = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        company: 'c'.repeat(120),
+        role: 'r'.repeat(120),
+        location: 'l'.repeat(120),
+        jobLink: maxLengthJobLink,
+        notes: 'n'.repeat(5000),
+        status: 'Applied',
+      });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.company).toHaveLength(120);
+    expect(res.body.data.role).toHaveLength(120);
+    expect(res.body.data.location).toHaveLength(120);
+    expect(res.body.data.jobLink).toHaveLength(2048);
+    expect(res.body.data.notes).toHaveLength(5000);
+
+    for (const jobLink of ['http://example.com/job', 'https://example.com/job']) {
+      const linkRes = await request(app)
+        .post('/api/applications')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ ...sampleApp, jobLink });
+      expect(linkRes.statusCode).toBe(201);
+    }
+  });
+
+  it.each([
+    ['company', { company: 'c'.repeat(121) }],
+    ['role', { role: 'r'.repeat(121) }],
+    ['location', { location: 'l'.repeat(121) }],
+    ['job link', { jobLink: `${maxLengthJobLink}a` }],
+    ['notes', { notes: 'n'.repeat(5001) }],
+  ])('rejects a %s longer than its maximum', async (_label, invalidFields) => {
     const res = await request(app)
       .post('/api/applications')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -264,6 +318,7 @@ describe('PUT /api/applications/:id', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .send(sampleApp);
     const forgedUserId = new mongoose.Types.ObjectId().toString();
+    const owner = await User.findOne({ email: userA.email });
 
     const res = await request(app)
       .put(`/api/applications/${create.body.data._id}`)
@@ -271,11 +326,23 @@ describe('PUT /api/applications/:id', () => {
       .send({
         user: forgedUserId,
         statusHistory: [{ status: 'Offer', changedAt: '2025-01-01T00:00:00.000Z' }],
+        status: 'Interview',
       });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.data.user).toBe(create.body.data.user);
-    expect(res.body.data.statusHistory).toEqual(create.body.data.statusHistory);
+    expect(res.body.data.user).toBe(owner._id.toString());
+    expect(res.body.data.user).not.toBe(forgedUserId);
+    expect(res.body.data.statusHistory.map(({ status }) => status)).toEqual([
+      sampleApp.status,
+      'Interview',
+    ]);
+
+    const persisted = await Application.findById(create.body.data._id);
+    expect(persisted.user.toString()).toBe(owner._id.toString());
+    expect(persisted.statusHistory.map(({ status }) => status)).toEqual([
+      sampleApp.status,
+      'Interview',
+    ]);
   });
 
   it('returns 403 when another user tries to update', async () => {
@@ -294,7 +361,10 @@ describe('PUT /api/applications/:id', () => {
   });
 
   it.each([
-    ['invalid date', { deadline: 'not-a-date' }],
+    ['malformed applied date', { appliedDate: 'not-a-date' }],
+    ['impossible applied date', { appliedDate: '2025-02-30' }],
+    ['malformed deadline', { deadline: 'not-a-date' }],
+    ['impossible deadline', { deadline: '2025-02-30' }],
     ['overlong notes', { notes: 'x'.repeat(5001) }],
     ['non-HTTP job link', { jobLink: 'javascript:alert(1)' }],
   ])('rejects %s during update', async (_label, invalidFields) => {
@@ -309,6 +379,42 @@ describe('PUT /api/applications/:id', () => {
       .send(invalidFields);
 
     expect(res.statusCode).toBe(400);
+  });
+
+  it.each([
+    ['company', { company: 'c'.repeat(121) }],
+    ['role', { role: 'r'.repeat(121) }],
+    ['location', { location: 'l'.repeat(121) }],
+    ['job link', { jobLink: `${maxLengthJobLink}a` }],
+    ['notes', { notes: 'n'.repeat(5001) }],
+  ])('rejects a %s longer than its maximum during update', async (_label, invalidFields) => {
+    const create = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send(sampleApp);
+
+    const res = await request(app)
+      .put(`/api/applications/${create.body.data._id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send(invalidFields);
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('accepts applied dates and deadlines at valid date boundaries during update', async () => {
+    const create = await request(app)
+      .post('/api/applications')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send(sampleApp);
+
+    const res = await request(app)
+      .put(`/api/applications/${create.body.data._id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ appliedDate: '2024-02-29', deadline: '2025-12-31' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.appliedDate).toContain('2024-02-29');
+    expect(res.body.data.deadline).toContain('2025-12-31');
   });
 });
 
