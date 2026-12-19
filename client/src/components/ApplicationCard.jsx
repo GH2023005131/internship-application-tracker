@@ -3,7 +3,7 @@ import StatusBadge from './StatusBadge';
 import styles from './ApplicationCard.module.css';
 
 function formatDate(dateStr) {
-  if (!dateStr) return '—';
+  if (!dateStr) return null;
   return new Date(dateStr).toLocaleDateString(undefined, {
     year: 'numeric', month: 'short', day: 'numeric',
   });
@@ -11,22 +11,25 @@ function formatDate(dateStr) {
 
 function ApplicationCard({ application }) {
   const { _id, company, role, location, deadline, status } = application;
+  const deadlineStr = formatDate(deadline);
 
   return (
     <Link to={`/applications/${_id}`} className={styles.card}>
       <div className={styles.top}>
-        <div>
-          <h3 className={styles.company}>{company}</h3>
+        <div className={styles.meta}>
+          <p className={styles.company}>{company}</p>
           <p className={styles.role}>{role}</p>
-          {location && <p className={styles.location}>{location}</p>}
         </div>
         <StatusBadge status={status} />
       </div>
-      {deadline && (
-        <p className={styles.deadline}>
-          Deadline: <strong>{formatDate(deadline)}</strong>
-        </p>
-      )}
+      <div className={styles.bottom}>
+        {location && (
+          <span className={styles.pill}>📍 {location}</span>
+        )}
+        {deadlineStr && (
+          <span className={styles.deadlinePill}>⏰ {deadlineStr}</span>
+        )}
+      </div>
     </Link>
   );
 }

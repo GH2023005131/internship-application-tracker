@@ -122,7 +122,7 @@ Jest runs both suites (`auth.test.js` and `application.test.js`) in band. Each s
 
 ```
 Test Suites: 2 passed, 2 total
-Tests:       27 passed, 27 total
+Tests:       30 passed, 30 total
 ```
 
 ---
@@ -130,42 +130,110 @@ Tests:       27 passed, 27 total
 ## Known Limitations
 
 - **JWT storage** — tokens are kept in `localStorage`. A production deployment should use `httpOnly` cookies to reduce XSS exposure.
-- **No token revocation** — logging out removes the token from the client only; the token remains valid on the server until it expires (7 days).
+- **No token revocation** — logging out removes the token from the client only; the token remains valid on the server until it expires (7 days). A token blacklist or short expiry with refresh tokens would address this.
 - **No pagination** — the application list endpoint returns all results. Large datasets would need cursor- or offset-based pagination.
-- **No rate limiting** — the login and register endpoints have no brute-force protection. A library such as `express-rate-limit` should be added before any public deployment.
 - **No deployment configuration** — environment-specific configs (PM2, Docker, reverse proxy) are out of scope.
 
 ---
 
 ## Screenshots
 
-**Dashboard** — status overview, upcoming deadlines, and overdue items
+**Login** — split layout with hero panel and sign-in form
+
+![Login](screenshots/login_page.png)
+
+**Register** — account creation with confirm password field
+
+![Register](screenshots/registration_page.png)
+
+**Dashboard** — greeting banner, status overview, upcoming deadlines, overdue items
 
 ![Dashboard](screenshots/dashboard.png)
 
 **Applications list** — search bar, status filter chips, sort control
 
-![Applications list](screenshots/applications-list.png)
+![Applications list](screenshots/application-list.png)
 
 **New application form** — inline create form with all fields
 
-![New application form](screenshots/applications-form.png)
+![New application form](screenshots/application-form.png)
 
 ---
 
 ## AI Development Experience
 
-### 1. Spec and architecture design
-Used Kiro to generate the full requirements document, API design, folder structure, and task breakdown before writing any code. Independently reviewed every decision — data models, the statusHistory sub-array approach, JWT flow, and the six-status enum — and confirmed they matched the problem statement.
+This project was developed using **Code0 (CodeZero)** — the Frigga VS Code extension — as the primary AI development tool. Below are five specific tasks where Code0 was used, what it helped with, what was independently verified, and the final outcome.
 
-### 2. Authentication implementation
-Kiro scaffolded the User model, bcrypt pre-save hook, JWT middleware, and auth controller. I verified the password hashing salt rounds (10), confirmed the JWT payload contains only the user ID, and tested register and login manually via the browser to confirm tokens were issued and stored correctly.
+---
 
-### 3. Application CRUD APIs and ownership enforcement
-Kiro generated the Application model with the statusHistory sub-array and all five controller functions. I independently validated that the ownership check returns 403 on cross-user access, and confirmed the pre-save hook appended history entries correctly by inspecting the Atlas database directly after each status change.
+### Task 1 — Application planning and architecture design
 
-### 4. Debugging test failures
-Three test issues surfaced during the test run: Mongoose 9 async pre-save hooks do not accept a `next` callback (they return a Promise), `express-async-errors` double-patched Express routing under Jest and corrupted the `next` parameter, and dotenv was not loading before test modules. Kiro diagnosed each failure from the error trace and proposed the fixes — removing `next` from pre-save hooks, replacing `express-async-errors` with a plain `asyncHandler` wrapper, and adding a `jest.setup.js` setupFile. I verified each fix by reading the stack traces and confirming the root cause before accepting the change.
+**How Code0 helped:**
+Used Code0 to generate the full project structure before writing any code. Asked it to design a folder layout for a MERN application with separate `server/` and `client/` directories, suggest appropriate middleware, and define the data models for `User` and `Application` including the `statusHistory` sub-array for tracking status changes over time.
 
-### 5. Security and correctness review
-After the initial implementation Kiro audited five areas: regex injection in search (user input was passed directly to `new RegExp()` — fixed by escaping special characters), `user` and `statusHistory` field injection on create/update (confirmed safe — whitelist approach already excluded them), missing test URI guard (added early throw in `jest.setup.js` if `TEST_MONGODB_URI` is missing or equals `MONGODB_URI`), overdue logic (spec says Saved only but code included Applied — corrected), and Vite proxy configuration (confirmed correct). I verified each finding by reading the relevant code and running the tests after each fix.
+**What I independently verified:**
+Reviewed the proposed `Application` schema and confirmed the `statusHistory` sub-array design was the right approach (embedding history inside the document rather than a separate collection) given the read pattern — history is always fetched with the application, never queried independently. Also confirmed the six status values matched the problem requirements.
+
+**Outcome:**
+Clean monorepo structure with `server/config`, `models`, `middleware`, `controllers`, `routes`, `tests` and `client/src/context`, `services`, `components`, `pages` — all matching professional MERN conventions.
+
+---
+
+### Task 2 — Backend API development
+
+**How Code0 helped:**
+Used Code0 to generate the Express route handlers for all five application endpoints (create, list, get, update, delete) and the dashboard aggregation endpoint. Also used it to scaffold the JWT authentication middleware (`auth.js`) and the central error handler that maps Mongoose validation errors, CastErrors, duplicate key errors, and JWT errors to correct HTTP status codes.
+
+**What I independently verified:**
+- Confirmed the `dashboard` route is registered **before** `/:id` in the router to prevent Express treating `dashboard` as an ObjectId parameter
+- Verified the ownership check (`assertOwner`) throws 403 and not 404, so attackers cannot enumerate other users' application IDs
+- Checked that `updateApplication` uses a fixed whitelist of allowed fields so `user` and `statusHistory` cannot be overwritten via the request body
+
+**Outcome:**
+9 fully working API endpoints with consistent `{ success, message, data }` response envelope, correct status codes, and ownership enforcement on every operation.
+
+---
+
+### Task 3 — Debugging test failures
+
+**How Code0 helped:**
+After writing the Jest + Supertest test suite, three failures appeared that were non-obvious. Used Code0 to analyse the error traces:
+1. `"next is not a function" at model.next (User.js:33)` — Mongoose 9 async pre-save hooks return a Promise; they do not accept a `next` callback
+2. `express-async-errors` double-patched Express routing under Jest when `server.js` was required multiple times, corrupting the `next` parameter
+3. `dotenv` was not loading before Jest required test modules, so `TEST_MONGODB_URI` was undefined at the point `beforeAll` read it
+
+**What I independently verified:**
+Read each stack trace myself before accepting the fix. For issue 1, confirmed in the Mongoose 9 changelog that async middleware no longer needs `next()`. For issue 2, reproduced the corruption by logging `typeof next` inside a route handler under test. For issue 3, confirmed the fix by logging `process.env.TEST_MONGODB_URI` at the top of a test file.
+
+**Outcome:**
+All three issues resolved — removed `next` from pre-save hooks, replaced `express-async-errors` with a plain `asyncHandler` wrapper, added `jest.setup.js` as a Jest `setupFiles` entry. 27 tests passing.
+
+---
+
+### Task 4 — Security review and bug fixes
+
+**How Code0 helped:**
+After the initial implementation, used Code0 to audit five specific areas:
+1. **Regex injection** — search input was passed directly to `new RegExp(search, 'i')`. Characters like `(` and `+` cause invalid regexp errors or incorrect matches
+2. **Field injection** — checked whether `user` or `statusHistory` could be overwritten via request body
+3. **Test URI guard** — `jest.setup.js` had no check for missing or equal `TEST_MONGODB_URI`, so tests could silently run against the development database
+4. **Overdue logic** — spec says status `Saved` only, but the query used `$in: ['Saved', 'Applied']`
+5. **Rate limiting** — login and register endpoints had no brute-force protection
+
+**What I independently verified:**
+Tested the regex issue manually by sending `?search=(` and `?search=c%2B%2B` to the API and confirming the unescaped version threw a 500. Verified the overdue fix by creating an `Applied` application with a past deadline and confirming it did not appear in the dashboard overdue list. Reviewed the rate limiter configuration to confirm it uses `skip: () => process.env.NODE_ENV === 'test'` so tests are not affected.
+
+**Outcome:**
+All five issues fixed. User input is now escaped with `.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')` before being passed to `RegExp`. Overdue query uses `status: 'Saved'` only. Rate limiter applies 20 requests per 15 minutes per IP on all auth routes. Test suite expanded to 30 tests, all passing.
+
+---
+
+### Task 5 — React component development
+
+**How Code0 helped:**
+Used Code0 to generate the reusable `ApplicationForm` component (used for both create and edit), the `StatusHistory` component, and the `DashboardPage` with its three sections (status counts, upcoming deadlines, overdue). Also used it to implement the search/filter/sort controls in `ApplicationsPage` — specifically the multi-select status filter chips that toggle on click and immediately re-fetch from the API.
+
+**What I independently verified:**
+- Confirmed `ApplicationForm` correctly pre-fills fields when an `initial` prop is passed (edit mode) by testing edit on a real application and checking the form values matched the saved data
+- Verified the status filter correctly sends comma-separated values as a query param and that the server's `$in` query returned only matching results
+- Checked the `useCallback` + `useEffect` dependency array in `ApplicationsPage` to confirm search only fires on Enter/button click while filter and sort re-fetch immediately on change

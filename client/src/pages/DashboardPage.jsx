@@ -31,27 +31,39 @@ function DashboardPage() {
     fetch();
   }, []);
 
+  const firstName = user?.name?.split(' ')[0] || 'there';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   return (
-    <>
+    <div className={styles.page}>
       <Navbar />
-      <main className={styles.main}>
-        <div className={styles.welcome}>
-          <h1 className={styles.title}>
-            Welcome back{user?.name ? `, ${user.name}` : ''}
-          </h1>
-          <Link to="/applications" className={styles.newBtn}>
+
+      {/* Hero banner */}
+      <div className={styles.hero}>
+        <div className={styles.heroBlob} />
+        <div className={styles.heroInner}>
+          <div className={styles.heroText}>
+            <h1>{greeting}, {firstName} 👋</h1>
+            <p>Here's a snapshot of your internship search</p>
+          </div>
+          <Link to="/applications" className={styles.heroBtn}>
             + New Application
           </Link>
         </div>
+      </div>
 
-        {loading && <p className={styles.state}>Loading…</p>}
+      <main className={styles.main}>
+        {loading && <p className={styles.state}>Loading your dashboard…</p>}
         {error && <p className={styles.stateError}>{error}</p>}
 
         {!loading && !error && stats && (
           <>
-            {/* Status counts */}
+            {/* Status overview */}
             <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>Overview</h2>
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>Overview</h2>
+              </div>
               <div className={styles.cardGrid}>
                 {STATUS_ORDER.map((s) => (
                   <DashboardCard key={s} status={s} count={stats.counts[s] ?? 0} />
@@ -61,14 +73,16 @@ function DashboardPage() {
 
             {/* Upcoming deadlines */}
             <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                Deadlines in the next 7 days
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>Deadlines this week</h2>
                 {stats.upcoming.length > 0 && (
-                  <span className={styles.badge}>{stats.upcoming.length}</span>
+                  <span className={`${styles.badge} ${styles.badgeAmber}`}>
+                    {stats.upcoming.length}
+                  </span>
                 )}
-              </h2>
+              </div>
               {stats.upcoming.length === 0 ? (
-                <p className={styles.empty}>No upcoming deadlines.</p>
+                <div className={styles.emptyBox}>🎉 No upcoming deadlines this week</div>
               ) : (
                 <div className={styles.appList}>
                   {stats.upcoming.map((app) => (
@@ -80,16 +94,16 @@ function DashboardPage() {
 
             {/* Overdue */}
             <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                Overdue
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>Overdue</h2>
                 {stats.overdue.length > 0 && (
                   <span className={`${styles.badge} ${styles.badgeRed}`}>
                     {stats.overdue.length}
                   </span>
                 )}
-              </h2>
+              </div>
               {stats.overdue.length === 0 ? (
-                <p className={styles.empty}>No overdue applications.</p>
+                <div className={styles.emptyBox}>✅ No overdue applications</div>
               ) : (
                 <div className={styles.appList}>
                   {stats.overdue.map((app) => (
@@ -101,7 +115,7 @@ function DashboardPage() {
           </>
         )}
       </main>
-    </>
+    </div>
   );
 }
 

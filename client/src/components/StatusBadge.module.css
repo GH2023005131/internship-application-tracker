@@ -1,14 +1,26 @@
 .badge {
-  display: inline-block;
-  padding: 0.2rem 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
-.gray   { background: #f3f4f6; color: #374151; }
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.gray   { background: #f1f5f9; color: #475569; }
 .blue   { background: #dbeafe; color: #1d4ed8; }
 .purple { background: #ede9fe; color: #6d28d9; }
 .orange { background: #ffedd5; color: #c2410c; }

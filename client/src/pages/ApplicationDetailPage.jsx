@@ -4,11 +4,7 @@ import Navbar from '../components/Navbar';
 import StatusBadge from '../components/StatusBadge';
 import StatusHistory from '../components/StatusHistory';
 import ApplicationForm from '../components/ApplicationForm';
-import {
-  getApplication,
-  updateApplication,
-  deleteApplication,
-} from '../services/applicationService';
+import { getApplication, updateApplication, deleteApplication } from '../services/applicationService';
 import styles from './ApplicationDetailPage.module.css';
 
 function formatDate(dateStr) {
@@ -21,7 +17,6 @@ function formatDate(dateStr) {
 function ApplicationDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -73,7 +68,7 @@ function ApplicationDetailPage() {
   };
 
   return (
-    <>
+    <div className={styles.page}>
       <Navbar />
       <main className={styles.main}>
         <Link to="/applications" className={styles.back}>← Back to Applications</Link>
@@ -85,8 +80,10 @@ function ApplicationDetailPage() {
           <>
             {editing ? (
               <div className={styles.formCard}>
-                <h2 className={styles.sectionTitle}>Edit Application</h2>
-                {formError && <p className={styles.formError}>{formError}</p>}
+                <h2 className={styles.sectionTitle} style={{ fontSize: '1rem', marginBottom: '1.25rem' }}>
+                  Edit Application
+                </h2>
+                {formError && <p className={styles.formError}>⚠ {formError}</p>}
                 <ApplicationForm
                   initial={application}
                   onSubmit={handleUpdate}
@@ -96,58 +93,66 @@ function ApplicationDetailPage() {
               </div>
             ) : (
               <>
-                <div className={styles.header}>
-                  <div>
-                    <h1 className={styles.company}>{application.company}</h1>
-                    <p className={styles.role}>{application.role}</p>
-                  </div>
-                  <div className={styles.headerRight}>
-                    <StatusBadge status={application.status} />
-                    <div className={styles.actions}>
+                {/* Header card with gradient */}
+                <div className={styles.headerCard}>
+                  <div className={styles.headerTop}>
+                    <div>
+                      <h1 className={styles.company}>{application.company}</h1>
+                      <p className={styles.role}>{application.role}</p>
+                    </div>
+                    <div className={styles.headerActions}>
                       <button className={styles.editBtn} onClick={() => setEditing(true)}>
-                        Edit
+                        ✏ Edit
                       </button>
                       <button
                         className={styles.deleteBtn}
                         onClick={handleDelete}
                         disabled={deleteLoading}
                       >
-                        {deleteLoading ? 'Deleting…' : 'Delete'}
+                        {deleteLoading ? '…' : '🗑 Delete'}
                       </button>
                     </div>
                   </div>
+                  <div style={{ marginTop: '1rem' }}>
+                    <StatusBadge status={application.status} />
+                  </div>
                 </div>
 
-                <div className={styles.grid}>
-                  <Detail label="Location" value={application.location || '—'} />
-                  <Detail label="Applied Date" value={formatDate(application.appliedDate)} />
-                  <Detail label="Deadline" value={formatDate(application.deadline)} />
-                  <Detail
-                    label="Job Link"
-                    value={
-                      application.jobLink ? (
-                        <a href={application.jobLink} target="_blank" rel="noreferrer" className={styles.jobLink}>
-                          View posting ↗
-                        </a>
-                      ) : '—'
-                    }
-                  />
+                {/* Details */}
+                <div className={styles.detailCard}>
+                  <div className={styles.grid}>
+                    <Detail label="Location" value={application.location || '—'} />
+                    <Detail label="Applied Date" value={formatDate(application.appliedDate)} />
+                    <Detail label="Deadline" value={formatDate(application.deadline)} />
+                    <Detail
+                      label="Job Link"
+                      value={
+                        application.jobLink
+                          ? <a href={application.jobLink} target="_blank" rel="noreferrer" className={styles.jobLink}>View posting ↗</a>
+                          : '—'
+                      }
+                    />
+                  </div>
                 </div>
 
+                {/* Notes */}
                 {application.notes && (
-                  <div className={styles.notes}>
-                    <h3 className={styles.sectionTitle}>Notes</h3>
+                  <div className={styles.detailCard}>
+                    <p className={styles.sectionTitle}>Notes</p>
                     <p className={styles.notesText}>{application.notes}</p>
                   </div>
                 )}
 
-                <StatusHistory history={application.statusHistory} />
+                {/* Status history */}
+                <div className={styles.detailCard}>
+                  <StatusHistory history={application.statusHistory} />
+                </div>
               </>
             )}
           </>
         )}
       </main>
-    </>
+    </div>
   );
 }
 

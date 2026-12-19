@@ -2,10 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Navbar from '../components/Navbar';
 import ApplicationCard from '../components/ApplicationCard';
 import ApplicationForm from '../components/ApplicationForm';
-import {
-  getApplications,
-  createApplication,
-} from '../services/applicationService';
+import { getApplications, createApplication } from '../services/applicationService';
 import styles from './ApplicationsPage.module.css';
 
 const STATUS_OPTIONS = ['Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected'];
@@ -35,7 +32,6 @@ function ApplicationsPage() {
     }
   }, []);
 
-  // Re-fetch whenever filter/sort state changes
   useEffect(() => {
     const params = {};
     if (search) params.search = search;
@@ -43,7 +39,6 @@ function ApplicationsPage() {
     if (sortBy) params.sortBy = sortBy;
     fetchApplications(params);
   }, [statusFilter, sortBy, fetchApplications]);
-  // search is not in deps — it only fires on Enter/button click (see handleSearch)
 
   const handleSearch = () => {
     const params = {};
@@ -51,10 +46,6 @@ function ApplicationsPage() {
     if (statusFilter.length) params.status = statusFilter.join(',');
     if (sortBy) params.sortBy = sortBy;
     fetchApplications(params);
-  };
-
-  const handleSearchKeyDown = (e) => {
-    if (e.key === 'Enter') handleSearch();
   };
 
   const toggleStatus = (status) => {
@@ -86,20 +77,27 @@ function ApplicationsPage() {
   const hasActiveFilters = search || statusFilter.length > 0 || sortBy;
 
   return (
-    <>
+    <div className={styles.page}>
       <Navbar />
       <main className={styles.main}>
+        {/* Header */}
         <div className={styles.header}>
-          <h1 className={styles.title}>Applications</h1>
+          <div className={styles.titleGroup}>
+            <h1>Applications</h1>
+            <p>{applications.length} application{applications.length !== 1 ? 's' : ''} total</p>
+          </div>
           <button className={styles.newBtn} onClick={() => setShowForm(true)}>
             + New Application
           </button>
         </div>
 
+        {/* Inline create form */}
         {showForm && (
           <div className={styles.formCard}>
-            <h2 className={styles.formTitle}>New Application</h2>
-            {formError && <p className={styles.formError}>{formError}</p>}
+            <div className={styles.formCardHeader}>
+              <h2 className={styles.formTitle}>New Application</h2>
+            </div>
+            {formError && <p className={styles.formError}>⚠ {formError}</p>}
             <ApplicationForm
               onSubmit={handleCreate}
               onCancel={() => { setShowForm(false); setFormError(''); }}
@@ -116,25 +114,20 @@ function ApplicationsPage() {
               placeholder="Search by company or role…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
+              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
-            <button className={styles.searchBtn} onClick={handleSearch}>
-              Search
-            </button>
+            <button className={styles.searchBtn} onClick={handleSearch}>Search</button>
             <select
               className={styles.sortSelect}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort by"
             >
               <option value="">Sort: Default</option>
               <option value="deadline_asc">Deadline ↑</option>
               <option value="deadline_desc">Deadline ↓</option>
             </select>
             {hasActiveFilters && (
-              <button className={styles.clearBtn} onClick={handleClearFilters}>
-                Clear
-              </button>
+              <button className={styles.clearBtn} onClick={handleClearFilters}>✕ Clear</button>
             )}
           </div>
 
@@ -152,14 +145,25 @@ function ApplicationsPage() {
           </div>
         </div>
 
-        {loading && <p className={styles.state}>Loading…</p>}
+        {/* States */}
+        {loading && <p className={styles.state}>Loading applications…</p>}
         {error && <p className={styles.stateError}>{error}</p>}
+
         {!loading && !error && applications.length === 0 && (
-          <p className={styles.state}>
-            {hasActiveFilters
-              ? 'No applications match your filters.'
-              : 'No applications yet. Add one to get started.'}
-          </p>
+          <div className={styles.emptyState}>
+            <div className={styles.emptyIcon}>{hasActiveFilters ? '🔍' : '📋'}</div>
+            <h3>{hasActiveFilters ? 'No results found' : 'No applications yet'}</h3>
+            <p>
+              {hasActiveFilters
+                ? 'Try adjusting your search or filters'
+                : 'Add your first application to get started'}
+            </p>
+            {!hasActiveFilters && (
+              <button className={styles.newBtn} onClick={() => setShowForm(true)}>
+                + Add Application
+              </button>
+            )}
+          </div>
         )}
 
         <div className={styles.list}>
@@ -168,7 +172,7 @@ function ApplicationsPage() {
           ))}
         </div>
       </main>
-    </>
+    </div>
   );
 }
 

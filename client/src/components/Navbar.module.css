@@ -1,39 +1,86 @@
 .nav {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0 1.5rem;
-  height: 60px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  gap: 0.5rem;
+  padding: 0 2rem;
+  height: 64px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(226,232,240,0.8);
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 100;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.04);
 }
 
 .brand {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #4f46e5;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin-right: auto;
+  text-decoration: none;
+}
+
+.brandDot {
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  box-shadow: 0 2px 8px rgba(99,102,241,0.35);
+  flex-shrink: 0;
+}
+
+.brandName {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
 }
 
 .links {
   display: flex;
-  gap: 1rem;
+  gap: 0.25rem;
 }
 
 .link {
-  font-size: 0.925rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
-  padding: 0.3rem 0.5rem;
-  border-radius: 4px;
-  transition: background 0.15s;
+  color: #64748b;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+  position: relative;
 }
 
 .link:hover {
-  background: #f3f4f6;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.linkActive {
+  color: #6366f1;
+  background: #eef2ff;
+  font-weight: 600;
+}
+
+.linkActive:hover {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+
+.divider {
+  width: 1px;
+  height: 24px;
+  background: #e2e8f0;
+  margin: 0 0.5rem;
 }
 
 .user {
@@ -42,28 +89,45 @@
   gap: 0.75rem;
 }
 
+.avatar {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
 .name {
   font-size: 0.875rem;
-  color: #6b7280;
+  font-weight: 500;
+  color: #374151;
 }
 
 .logoutBtn {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   padding: 0.4rem 0.9rem;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 6px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
   background: #fff;
-  color: #374151;
+  color: #64748b;
   font-weight: 500;
-  transition: background 0.15s, border-color 0.15s;
+  transition: all 0.15s;
 }
 
 .logoutBtn:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #ef4444;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 600px) {
+  .nav { padding: 0 1rem; }
   .name { display: none; }
-  .links { gap: 0.5rem; }
+  .brandName { display: none; }
 }

@@ -1,97 +1,83 @@
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+.form { display: flex; flex-direction: column; gap: 1rem; }
 
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 
-@media (max-width: 540px) {
-  .row { grid-template-columns: 1fr; }
-}
+@media (max-width: 540px) { .row { grid-template-columns: 1fr; } }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
+.field { display: flex; flex-direction: column; gap: 0.35rem; }
 
 .field label {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.75rem;
+  font-weight: 700;
   color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .field input,
 .field select,
 .field textarea {
-  padding: 0.6rem 0.85rem;
-  border: 1.5px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.95rem;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.925rem;
   font-family: inherit;
   outline: none;
-  transition: border-color 0.2s;
-  background: #fff;
+  background: #f8fafc;
+  color: #0f172a;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  border-color: #4f46e5;
+  border-color: #6366f1;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
 }
 
-.field textarea {
-  resize: vertical;
-}
+.field textarea { resize: vertical; min-height: 80px; }
 
-.error {
-  font-size: 0.8rem;
-  color: #dc2626;
-}
+.error { font-size: 0.78rem; color: #ef4444; }
 
 .actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   padding-top: 0.5rem;
+  border-top: 1px solid #f1f5f9;
+  margin-top: 0.5rem;
 }
 
 .cancelBtn {
   padding: 0.65rem 1.25rem;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 6px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
   background: #fff;
-  font-size: 0.95rem;
-  color: #374151;
+  font-size: 0.9rem;
+  color: #475569;
   font-weight: 500;
+  transition: background 0.15s;
 }
 
-.cancelBtn:hover:not(:disabled) {
-  background: #f3f4f6;
-}
+.cancelBtn:hover:not(:disabled) { background: #f8fafc; }
 
 .submitBtn {
   padding: 0.65rem 1.5rem;
-  background: #4f46e5;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: #fff;
   border: none;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  transition: background 0.2s;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: opacity 0.2s, transform 0.15s;
+  box-shadow: 0 3px 10px rgba(99,102,241,0.3);
 }
 
 .submitBtn:hover:not(:disabled) {
-  background: #4338ca;
+  opacity: 0.9;
+  transform: translateY(-1px);
 }
 
 .submitBtn:disabled,
-.cancelBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+.cancelBtn:disabled { opacity: 0.55; cursor: not-allowed; }
